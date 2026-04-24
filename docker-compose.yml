@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: pharmatrace_mongodb
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - pharmatrace_network
+
+  redis:
+    image: redis:7-alpine
+    container_name: pharmatrace_redis
+    ports:
+      - "6379:6379"
+    networks:
+      - pharmatrace_network
+
+  backend:
+    build: .
+    container_name: pharmatrace_backend
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: development
+      MONGODB_URI: mongodb://admin:password@mongodb:27017/pharmatrace?authSource=admin
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: dev_secret_key_change_in_production
+      CORS_ORIGIN: http://localhost:3001
+    depends_on:
+      - mongodb
+      - redis
+    networks:
+      - pharmatrace_network
+    volumes:
+      - ./src:/app/src
+
+volumes:
+  mongodb_data:
+
+networks:
+  pharmatrace_network:
+    driver: bridge
